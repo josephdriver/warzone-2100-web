@@ -22,6 +22,10 @@
  * New scripting system -- script functions
  */
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 #include "lib/framework/wzapp.h"
 #include "lib/framework/wzconfig.h"
 #include "lib/framework/wzpaths.h"
@@ -2719,6 +2723,12 @@ bool wzapi::addGuideTopic(WZAPI_PARAMS(std::string guideTopicID, optional<int> s
 bool wzapi::gameOverMessage(WZAPI_PARAMS(bool gameWon, optional<bool> _showBackDrop, optional<bool> _showOutro))
 {
 	int player = context.player();
+#ifdef __EMSCRIPTEN__
+	if (player == selectedPlayer && bMultiPlayer && !NetPlay.bComms)
+	{
+		MAIN_THREAD_EM_ASM({ if (Module['wzSkirmishResult']) Module['wzSkirmishResult']($0); }, static_cast<int>(gameWon));
+	}
+#endif
 	const MESSAGE_TYPE msgType = MSG_MISSION;	// always
 	bool showBackDrop = _showBackDrop.value_or(true);
 	bool showOutro = _showOutro.value_or(false);
